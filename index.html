@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#16171d" />
+  <title>Portfolio</title>
+  <meta name="description" content="Personal portfolio" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2316171d'/><text x='4' y='22' font-family='monospace' font-weight='bold' font-size='16' fill='%238ae234'>&gt;_</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <main class="stage">
+    <section class="window main-win" aria-label="Portfolio terminal">
+      <header class="titlebar">
+        <button class="tb-btn" id="themeBtn" type="button" aria-label="Toggle light/dark theme" title="Toggle theme">◐</button>
+        <span class="title" id="winTitle"></span>
+        <span class="wm" aria-hidden="true"><i>—</i><i>□</i><i class="close">✕</i></span>
+      </header>
+
+      <div class="term-body main-body">
+        <div class="ln boot"><span class="ps1-slot"></span> neofetch</div>
+        <div class="neofetch boot">
+          <div class="avatar-wrap"><img id="avatar" class="avatar" alt="" /></div>
+          <div class="nf-info">
+            <div class="nf-title"><h1 id="name" class="nf-head"></h1><div class="nf-sep" aria-hidden="true"></div></div>
+            <dl id="nfFields" class="nf-fields"></dl>
+            <div class="nf-colors" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+        </div>
+
+        <div class="ln boot"><span class="ps1-slot"></span> cat bio.txt</div>
+        <p id="bio" class="bio boot"></p>
+
+        <div class="ln boot"><span class="ps1-slot"></span> ls</div>
+        <nav id="sections" class="ls boot" aria-label="Sections"></nav>
+
+        <form id="promptForm" class="ln prompt-line boot" autocomplete="off">
+          <label for="cmd"><span class="ps1-slot"></span></label>
+          <input id="cmd" type="text" spellcheck="false" autocapitalize="off" placeholder="type 'help' or click a file" aria-label="Command" />
+        </form>
+        <p id="promptMsg" class="prompt-msg" aria-live="polite"></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Terminal popup -->
+  <div id="backdrop" class="backdrop" hidden>
+    <section id="term" class="window term" role="dialog" aria-modal="true" aria-labelledby="termTitle">
+      <header class="titlebar">
+        <span></span>
+        <span class="title" id="termTitle"></span>
+        <span class="wm">
+          <button type="button" id="termMin" aria-label="Close">—</button>
+          <button type="button" id="termMax" aria-label="Maximize">□</button>
+          <button type="button" id="termClose" class="close" aria-label="Close">✕</button>
+        </span>
+      </header>
+      <div id="termBody" class="term-body" tabindex="0"></div>
+      <form id="termForm" class="ln prompt-line term-prompt" autocomplete="off">
+        <label for="termCmd"><span class="ps1-slot"></span></label>
+        <input id="termCmd" type="text" spellcheck="false" autocapitalize="off" placeholder="help · exit" aria-label="Command" />
+      </form>
+    </section>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
