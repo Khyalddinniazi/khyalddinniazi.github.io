@@ -179,7 +179,7 @@ button, input { font: inherit; color: inherit; }
 .ps1 .p { color: var(--blue); font-weight: 700; }
 
 /* ---------- Main screen ---------- */
-.main-body { display: flex; flex-direction: column; gap: .3em; flex: 1; min-height: 0; overflow: hidden; }
+.main-body { display: flex; flex-direction: column; gap: .3em; flex: 1 1 auto; min-height: 0; overflow: hidden; } /* 'auto' basis: Safari collapses a 0% basis to zero height */
 .main-body > * { flex-shrink: 0; }
 .neofetch {
   display: grid; grid-template-columns: auto 1fr; align-items: center;

@@ -172,6 +172,8 @@
     const availW = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const fits = () => mainBody.scrollHeight <= mainBody.clientHeight + 1 && mainBody.scrollWidth <= mainBody.clientWidth + 1;
     $("#cmd").placeholder = availW < 520 ? "type 'help'" : "type 'help' or click a file";
+    // safety net: if the layout reports no height (odd browser), keep the default size instead of shrinking to nothing
+    if (mainBody.clientHeight < 40) { document.body.style.fontSize = ""; return; }
     let lo = 10;
     let hi = Math.min(34, Math.max(14, availW / 20)); // keep lines readable on narrow phones
     for (let i = 0; i < 14; i++) {
