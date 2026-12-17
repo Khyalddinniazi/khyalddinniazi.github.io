@@ -14,12 +14,25 @@
 </head>
 <body>
   <main class="stage">
-    <section class="window main-win" aria-label="Portfolio terminal">
-      <header class="titlebar">
-        <button class="tb-btn" id="themeBtn" type="button" aria-label="Toggle light/dark theme" title="Toggle theme">◐</button>
-        <span class="title" id="winTitle"></span>
-        <span class="wm" aria-hidden="true"><i>—</i><i>□</i><i class="close">✕</i></span>
-      </header>
+    <div class="topbar" role="group" aria-label="Status bar">
+      <span id="weather" class="tb-item tb-weather" hidden></span>
+      <span id="clock" class="tb-item tb-clock">
+        <svg class="analog no-anim" viewBox="0 0 24 24" aria-hidden="true">
+          <circle class="face" cx="12" cy="12" r="10.6" />
+          <g class="ticks"></g>
+          <line class="hand hour" x1="12" y1="12" x2="12" y2="7" />
+          <line class="hand min" x1="12" y1="12" x2="12" y2="4.2" />
+          <line class="hand sec" x1="12" y1="14" x2="12" y2="3" />
+          <circle class="pin" cx="12" cy="12" r="1.3" />
+        </svg>
+        <span class="digital"></span>
+      </span>
+      <button class="tb-item tb-theme" id="themeBtn" type="button" aria-label="Toggle light/dark theme" title="Toggle light / dark">
+        <svg class="ti moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.6 6.6 0 0 0 10.7 10.7z" /></svg>
+        <svg class="ti sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" /><g class="rays"><path d="M12 1.8v2.6M12 19.6v2.6M1.8 12h2.6M19.6 12h2.6M4.8 4.8l1.8 1.8M17.4 17.4l1.8 1.8M4.8 19.2l1.8-1.8M17.4 6.6l1.8-1.8" /></g></svg>
+      </button>
+    </div>
+    <section class="main-win" aria-label="Portfolio terminal">
 
       <div class="term-body main-body">
         <div class="ln boot"><span class="ps1-slot"></span> neofetch</div>

@@ -9,6 +9,9 @@ const PORTFOLIO = {
   avatar: "assets/avatar.jpeg",
   location: "Seattle, WA",            // shown on the contact page
 
+  // live weather in the top bar (free Open-Meteo API, no key needed). Set to null to hide it.
+  weather: { latitude: 47.61, longitude: -122.33, unit: "fahrenheit" },   // unit: "fahrenheit" or "celsius"
+
   // Short bio shown on the main page (cat bio.txt). Keep it to 2–3 sentences.
   bio: "Hello, World! 🐧 I'm Khyalddin, a problem solver who doesn't quit until it works. Off the clock it's gym PRs and cricket. Same mindset everywhere: show up, outwork yesterday, and bring that energy to every team I join.",
 

@@ -150,7 +150,6 @@
 
   /* ---------- main screen ---------- */
   document.title = `${P.name} · ~/portfolio`;
-  $("#winTitle").textContent = `guest@${host}: ~`;
   document.querySelectorAll(".ps1-slot").forEach((n) => (n.outerHTML = ps1()));
   $("#avatar").src = P.avatar;
   $("#avatar").alt = P.name;
@@ -164,16 +163,23 @@
     bioEl.title = cut ? "read full bio" : "";
   };
 
-  // fit-to-screen: if the main window's content is taller than the screen,
-  // shrink the (em-based) UI until everything is visible, so the page never scrolls
+  // fit-to-screen: pick the BIGGEST font size at which the whole main screen
+  // still fits inside the padded page (everything is sized in em, so it all scales).
   const mainBody = $(".main-body");
+  const stage = $(".stage");
   function fit() {
-    document.body.style.fontSize = "";
-    let fs = parseFloat(getComputedStyle(document.body).fontSize);
-    for (let i = 0; i < 24 && mainBody.scrollHeight > mainBody.clientHeight + 1 && fs > 10; i++) {
-      fs -= 0.5;
-      document.body.style.fontSize = `${fs}px`;
+    const cs = getComputedStyle(stage);
+    const availW = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const fits = () => mainBody.scrollHeight <= mainBody.clientHeight + 1 && mainBody.scrollWidth <= mainBody.clientWidth + 1;
+    $("#cmd").placeholder = availW < 520 ? "type 'help'" : "type 'help' or click a file";
+    let lo = 10;
+    let hi = Math.min(34, Math.max(14, availW / 20)); // keep lines readable on narrow phones
+    for (let i = 0; i < 14; i++) {
+      const mid = (lo + hi) / 2;
+      document.body.style.fontSize = `${mid}px`;
+      if (fits()) lo = mid; else hi = mid;
     }
+    document.body.style.fontSize = `${Math.floor(lo * 4) / 4}px`;
     markTruncated();
   }
   let fitRaf = 0;
@@ -195,19 +201,60 @@
   $("#nfFields").innerHTML = fields.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join("");
 
   $("#sections").innerHTML = SECTIONS.map(
-    (x) => `<button type="button" class="${x.kind}" data-cmd="${x.cmd}" title="${x.echo}"><span class="ic" aria-hidden="true">${x.ic}</span><span class="name">${x.name}</span></button>`
+    (x, i) => `<button type="button" class="${x.kind}" data-cmd="${x.cmd}" title="${x.echo}" style="--i:${i}"><span class="ic" aria-hidden="true">${x.ic}</span><span class="name">${x.name}</span></button>`
   ).join("");
   $("#sections").addEventListener("click", (e) => {
     const b = e.target.closest("[data-cmd]");
     if (b) openTerm(b.dataset.cmd, b);
   });
 
-  // boot-up: reveal the main screen line by line
+  // boot-up: each command types itself out, then its output appears (click / any key skips)
   (function boot() {
     if (reducedMotion) return;
     const items = [...document.querySelectorAll(".boot")];
+    const show = (n) => { n.classList.remove("hide"); n.classList.add("show"); };
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      items.forEach((n) => {
+        show(n);
+        const t = n.querySelector(".typed");
+        if (t) t.textContent = t.dataset.full;
+        n.querySelector(".type-cursor")?.remove();
+      });
+    };
     items.forEach((n) => n.classList.add("hide"));
-    items.forEach((n, i) => setTimeout(() => { n.classList.remove("hide"); n.classList.add("show"); }, 120 + i * 110));
+    (async () => {
+      await sleep(300);
+      for (const n of items) {
+        if (done) return;
+        show(n);
+        const isCmd = n.matches("div.ln") && n.querySelector(".ps1");
+        if (!isCmd) { await sleep(170); continue; }
+        // wrap the command text so it can be typed out
+        const txt = [...n.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent).join("").trim();
+        [...n.childNodes].forEach((c) => c.nodeType === 3 && c.remove());
+        const typed = document.createElement("span");
+        typed.className = "typed";
+        typed.dataset.full = txt;
+        const cur = document.createElement("span");
+        cur.className = "type-cursor";
+        n.append(" ", typed, cur);
+        await sleep(260);
+        for (let i = 1; i <= txt.length; i++) {
+          if (done) return;
+          typed.textContent = txt.slice(0, i);
+          await sleep(55 + Math.random() * 55);
+        }
+        await sleep(220);
+        cur.remove();
+      }
+      finish();
+    })();
+    addEventListener("pointerdown", finish, { once: true });
+    addEventListener("keydown", finish, { once: true });
   })();
 
   /* ---------- theme (dark by default) ---------- */
@@ -219,7 +266,21 @@
     store.set("theme", next);
     return next;
   }
-  $("#themeBtn").addEventListener("click", toggleTheme);
+  // click: the new theme spreads out from the button like a light switching on/off
+  function toggleThemeAnimated(e) {
+    if (!document.startViewTransition || reducedMotion) { toggleTheme(); return; }
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const t = document.startViewTransition(toggleTheme);
+    t.ready.then(() => {
+      root.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        { duration: 650, easing: "cubic-bezier(.4, 0, .2, 1)", pseudoElement: "::view-transition-new(root)" }
+      );
+    });
+  }
+  $("#themeBtn").addEventListener("click", toggleThemeAnimated);
 
   /* ---------- terminal popup ---------- */
   const backdrop = $("#backdrop");
@@ -419,6 +480,68 @@
     (m) => hint(m)
   );
   wirePrompt($("#termForm"), termCmd, exec, (m) => print([out(esc(m), "muted")]));
+
+  /* ---------- top bar: clock + live weather ---------- */
+  const clockEl = $("#clock");
+  const analog = clockEl.querySelector(".analog");
+  const digital = clockEl.querySelector(".digital");
+  const hands = { h: analog.querySelector(".hour"), m: analog.querySelector(".min"), s: analog.querySelector(".sec") };
+  analog.querySelector(".ticks").innerHTML = Array.from({ length: 12 }, (_, i) =>
+    `<line x1="12" y1="2.4" x2="12" y2="${i % 3 ? 3.4 : 4.2}" transform="rotate(${i * 30} 12 12)" />`).join("");
+  // angles keep growing (never wrap to 0) so the hands never spin backwards at :00
+  const d0 = new Date();
+  const loadSec = Math.floor(Date.now() / 1000);
+  const startOfDaySec = d0.getHours() * 3600 + d0.getMinutes() * 60 + d0.getSeconds();
+  function tick() {
+    const d = new Date();
+    const secs = startOfDaySec + (Math.floor(Date.now() / 1000) - loadSec);
+    hands.s.style.transform = `rotate(${secs * 6}deg)`;
+    hands.m.style.transform = `rotate(${secs / 10}deg)`;
+    hands.h.style.transform = `rotate(${secs / 120}deg)`;
+    const parts = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" }).match(/^(\d+:\d+)(:\d+)(.*)$/);
+    digital.innerHTML = parts
+      ? `<span class="day">${esc(d.toLocaleDateString([], { weekday: "short" }))}</span>${esc(parts[1])}<span class="secs">${esc(parts[2])}</span>${esc(parts[3])}`
+      : esc(d.toLocaleTimeString());
+    clockEl.title = d.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+    setTimeout(tick, 1000 - (Date.now() % 1000) + 5); // stay in sync with the real second
+  }
+  tick();
+  requestAnimationFrame(() => requestAnimationFrame(() => analog.classList.remove("no-anim")));
+
+  // WMO weather codes → [day icon, night icon, label]
+  function wmo(code) {
+    if (code === 0) return ["☀️", "🌙", "Clear"];
+    if (code === 1) return ["🌤️", "🌙", "Mostly clear"];
+    if (code === 2) return ["⛅", "☁️", "Partly cloudy"];
+    if (code === 3) return ["☁️", "☁️", "Cloudy"];
+    if (code === 45 || code === 48) return ["🌫️", "🌫️", "Fog"];
+    if (code >= 51 && code <= 57) return ["🌦️", "🌧️", "Drizzle"];
+    if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return ["🌧️", "🌧️", "Rain"];
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return ["❄️", "❄️", "Snow"];
+    if (code >= 95) return ["⛈️", "⛈️", "Thunderstorm"];
+    return ["🌡️", "🌡️", "Weather"];
+  }
+  const weatherEl = $("#weather");
+  async function loadWeather() {
+    const W = P.weather;
+    if (!W) return;
+    const unit = W.unit === "celsius" ? "celsius" : "fahrenheit";
+    try {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(W.latitude)}&longitude=${encodeURIComponent(W.longitude)}&current=temperature_2m,weather_code,is_day&temperature_unit=${unit}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(res.status);
+      const c = (await res.json()).current;
+      const [dayIcon, nightIcon, label] = wmo(c.weather_code);
+      const temp = `${Math.round(c.temperature_2m)}°${unit === "celsius" ? "C" : "F"}`;
+      weatherEl.innerHTML = `<span class="wicon">${c.is_day ? dayIcon : nightIcon}</span>${esc(temp)}`;
+      weatherEl.title = `${label}, ${temp} (live)`;
+      weatherEl.hidden = false;
+    } catch {
+      /* offline or API down: just leave the weather hidden */
+    }
+  }
+  loadWeather();
+  setInterval(loadWeather, 15 * 60 * 1000);
 
   /* ---------- phones: keep the popup inside the visible area when the keyboard opens ---------- */
   if (window.visualViewport) {
